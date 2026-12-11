@@ -3,6 +3,34 @@
 A FastAPI inference service template with a CPU reviewer container and an example
 Kubernetes deployment. The bundled model is an echo fixture that runs on a CPU.
 
+## Deployment architecture and evidence boundaries
+
+```mermaid
+flowchart LR
+    C[HTTP client] --> A[FastAPI prediction API]
+    A --> V[Input validation]
+    V --> M[CPU echo fixture]
+    M --> R[Prediction response]
+    A --> H[Health endpoint]
+    subgraph Future_GPU[Optional GPU deployment template]
+        K[Kubernetes GPU scheduling] -.-> N[CUDA runtime]
+        N -.-> P[Future trained model adapter]
+    end
+```
+
+The solid path represents the documented CPU reviewer fixture. The dashed path represents deployment work requiring separate GPU validation.
+
+| Acceptance gate | Evidence required |
+| --- | --- |
+| API contract | Valid input, empty input rejection and health response |
+| Container portability | Successful CPU image build and HTTP smoke test |
+| GPU scheduling | Pod scheduled with an allocatable NVIDIA GPU |
+| Model readiness | Loaded model, representative warmup and readiness failure handling |
+| Capacity | Throughput, p95 latency, memory utilization and concurrency limits |
+| Reliability | Overload behavior, graceful termination and recovery tests |
+
+Only the CPU fixture is the scope of the documented smoke procedure. GPU performance, CUDA compatibility and production capacity are not established by that procedure.
+
 ## Run the local demo
 
 ```bash
